@@ -18,6 +18,10 @@ export const DEFAULT_GLOBAL_SETTINGS: FrameFillGlobalSettings = {
   indicatorAutoDismissMs: 3000
 };
 
+export const VALID_MODES = [
+  'original', 'smart-fill', 'stretch', 'crop', 'crop-detect', 'crop-detect-fit', 'auto'
+] as const;
+
 // Aspect ratio threshold where difference is negligible and original presentation should be kept
 export const NEGLIGIBLE_ASPECT_DIFF_THRESHOLD = 0.015;
 

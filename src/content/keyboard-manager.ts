@@ -31,7 +31,7 @@ export class KeyboardManager {
   }
 
   private handleKeyDown(e: KeyboardEvent): void {
-    if (!this.isEnabled) return;
+    if (!this.isEnabled || !e.isTrusted) return; // page scripts can forge key events
     if (this.isInputElement(e.target)) return;
 
     // Check Alt + Shift + F

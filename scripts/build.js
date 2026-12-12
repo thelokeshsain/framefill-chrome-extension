@@ -15,14 +15,13 @@ async function buildExtension() {
   console.log('[FrameFill] Building Popup and Options HTML...');
   await build({
     configFile: false,
-    esbuild: { legalComments: 'none', drop: ['debugger'] },
     root: path.resolve('src'),
     base: '',
     build: {
       outDir: distDir,
       emptyOutDir: false,
       target: 'es2022',
-      minify: 'esbuild',
+      minify: true,
       sourcemap: false,
       reportCompressedSize: false,
       rollupOptions: {
@@ -43,12 +42,11 @@ async function buildExtension() {
   console.log('[FrameFill] Building Content script...');
   await build({
     configFile: false,
-    esbuild: { legalComments: 'none', drop: ['debugger'] },
     build: {
       outDir: distDir,
       emptyOutDir: false,
       target: 'es2022',
-      minify: 'esbuild',
+      minify: true,
       sourcemap: false,
       reportCompressedSize: false,
       lib: {
@@ -69,12 +67,11 @@ async function buildExtension() {
   console.log('[FrameFill] Building Service Worker...');
   await build({
     configFile: false,
-    esbuild: { legalComments: 'none', drop: ['debugger'] },
     build: {
       outDir: distDir,
       emptyOutDir: false,
       target: 'es2022',
-      minify: 'esbuild',
+      minify: true,
       sourcemap: false,
       reportCompressedSize: false,
       lib: {
@@ -102,10 +99,16 @@ async function buildExtension() {
 
   // 5. Generate distribution manifest.json
   console.log('[FrameFill] Writing production manifest.json...');
+  const pkg = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf-8'));
   const manifest = {
     manifest_version: 3,
+    minimum_chrome_version: "104", // object-view-box (bar trimming) + Navigation API
+    content_security_policy: {
+      extension_pages: "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+    },
+    homepage_url: "https://github.com/thelokeshsain/framefill-chrome-extension",
     name: "FRAMEFILL",
-    version: "1.0.0",
+    version: pkg.version,
     description: "Fill the frame. Keep the content. Intelligently scales video to fill 16:10 laptop screens without cropping.",
     icons: {
       "16": "icons/icon16.png",

@@ -1,5 +1,5 @@
 import { DEFAULT_GLOBAL_SETTINGS, STORAGE_KEYS } from '../shared/constants';
-import { getGlobalSettings, getSiteConfig, normalizeHostname, resetSiteConfig, saveSiteConfig } from '../shared/storage';
+import { isValidMode, getGlobalSettings, getSiteConfig, normalizeHostname, resetSiteConfig, saveSiteConfig } from '../shared/storage';
 import { ExtensionMessage, FrameFillGlobalSettings, FrameFillMode, FrameFillSiteConfig, VideoStatusReport } from '../shared/types';
 import { FloatingIndicator } from './floating-indicator';
 import { FullscreenManager } from './fullscreen-manager';
@@ -78,13 +78,14 @@ class FrameFillContentController {
       if (areaName !== 'local') return;
 
       if (changes[STORAGE_KEYS.GLOBAL_SETTINGS]) {
-        this.globalSettings = changes[STORAGE_KEYS.GLOBAL_SETTINGS].newValue || DEFAULT_GLOBAL_SETTINGS;
+        this.globalSettings = { ...DEFAULT_GLOBAL_SETTINGS, ...(changes[STORAGE_KEYS.GLOBAL_SETTINGS].newValue || {}) };
       }
 
       if (changes[STORAGE_KEYS.SITE_SETTINGS]) {
         const siteSettings = changes[STORAGE_KEYS.SITE_SETTINGS].newValue || {};
-        if (siteSettings[this.hostname]) {
-          this.siteConfig = siteSettings[this.hostname];
+        const incoming = Object.hasOwn(siteSettings, this.hostname) ? siteSettings[this.hostname] : null;
+        if (incoming && typeof incoming.enabled === 'boolean' && isValidMode(incoming.mode)) {
+          this.siteConfig = incoming;
           const active = this.registry.getActiveVideo();
           if (active) {
             this.applyToVideo(active, false);
@@ -100,7 +101,11 @@ class FrameFillContentController {
     }
 
     chrome.runtime.onMessage.addListener(
-      (message: ExtensionMessage, _sender, sendResponse: (res?: unknown) => void) => {
+      (message: ExtensionMessage, sender, sendResponse: (res?: unknown) => void) => {
+        // Only our own extension may drive the content script (never web pages / other extensions)
+        if (sender.id !== chrome.runtime.id || !message || typeof message.type !== 'string') {
+          return false;
+        }
         this.handleMessage(message)
           .then((result) => sendResponse(result))
           .catch((err) => {
@@ -119,7 +124,7 @@ class FrameFillContentController {
 
       case 'SET_MODE': {
         const payload = message.payload as { mode: FrameFillMode } | undefined;
-        if (payload?.mode) {
+        if (payload && isValidMode(payload.mode)) {
           await this.setMode(payload.mode);
         }
         return this.getStatusReport();

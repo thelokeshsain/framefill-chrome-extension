@@ -19,10 +19,22 @@
     "@typescript-eslint/eslint-plugin": "^8.18.0",
     "@typescript-eslint/parser": "^8.18.0",
     "eslint": "^9.16.0",
-    "jsdom": "^25.0.1",
+    "jsdom": "^31.2.0",
     "prettier": "^3.4.2",
     "typescript": "^5.7.2",
-    "vite": "^6.0.3",
-    "vitest": "^2.1.8"
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/thelokeshsain/framefill-chrome-extension",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thelokeshsain/framefill-chrome-extension.git"
+  },
+  "bugs": {
+    "url": "https://github.com/thelokeshsain/framefill-chrome-extension/issues"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

@@ -1,4 +1,4 @@
-import { DEFAULT_GLOBAL_SETTINGS, STORAGE_KEYS } from './constants';
+import { DEFAULT_GLOBAL_SETTINGS, STORAGE_KEYS, VALID_MODES } from './constants';
 import { FrameFillGlobalSettings, FrameFillMode, FrameFillSiteConfig, SiteSettingsMap } from './types';
 
 /**
@@ -19,6 +19,51 @@ const memoryStore: {
   siteSettings: {}
 };
 
+export function isValidMode(mode: unknown): mode is FrameFillMode {
+  return typeof mode === 'string' && (VALID_MODES as readonly string[]).includes(mode);
+}
+
+/** Never trust stored shape: coerce to known fields/types only */
+function sanitizeGlobal(raw: unknown): FrameFillGlobalSettings {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const d = DEFAULT_GLOBAL_SETTINGS;
+  const bool = (v: unknown, f: boolean) => (typeof v === 'boolean' ? v : f);
+  const ms = typeof r.indicatorAutoDismissMs === 'number' && isFinite(r.indicatorAutoDismissMs)
+    ? Math.min(30000, Math.max(500, r.indicatorAutoDismissMs))
+    : d.indicatorAutoDismissMs;
+  return {
+    enabled: bool(r.enabled, d.enabled),
+    defaultMode: isValidMode(r.defaultMode) ? r.defaultMode : d.defaultMode,
+    showFloatingIndicator: bool(r.showFloatingIndicator, d.showFloatingIndicator),
+    autoEnableNewSites: bool(r.autoEnableNewSites, d.autoEnableNewSites),
+    developerMode: bool(r.developerMode, d.developerMode),
+    indicatorAutoDismissMs: ms
+  };
+}
+
+function sanitizeSite(raw: unknown): FrameFillSiteConfig | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.enabled !== 'boolean' || !isValidMode(r.mode)) return null;
+  return {
+    enabled: r.enabled,
+    mode: r.mode,
+    autoEnabled: typeof r.autoEnabled === 'boolean' ? r.autoEnabled : undefined,
+    lastUpdated: typeof r.lastUpdated === 'number' ? r.lastUpdated : undefined
+  };
+}
+
+/** Null-prototype map: hostnames like "__proto__" / "constructor" can never touch Object.prototype */
+function sanitizeSites(raw: unknown): SiteSettingsMap {
+  const out: SiteSettingsMap = Object.create(null);
+  if (!raw || typeof raw !== 'object') return out;
+  for (const key of Object.keys(raw)) {
+    const cfg = sanitizeSite((raw as Record<string, unknown>)[key]);
+    if (cfg) out[key] = cfg;
+  }
+  return out;
+}
+
 /**
  * Get global extension settings
  */
@@ -30,10 +75,7 @@ export async function getGlobalSettings(): Promise<FrameFillGlobalSettings> {
   try {
     const result = await chrome.storage.local.get(STORAGE_KEYS.GLOBAL_SETTINGS);
     const stored = result[STORAGE_KEYS.GLOBAL_SETTINGS];
-    return {
-      ...DEFAULT_GLOBAL_SETTINGS,
-      ...(stored || {})
-    };
+    return sanitizeGlobal(stored);
   } catch (err) {
     console.warn('[FrameFill] Failed to read global settings, using defaults:', err);
     return { ...DEFAULT_GLOBAL_SETTINGS };
@@ -47,7 +89,7 @@ export async function saveGlobalSettings(
   settings: Partial<FrameFillGlobalSettings>
 ): Promise<FrameFillGlobalSettings> {
   const current = await getGlobalSettings();
-  const updated: FrameFillGlobalSettings = { ...current, ...settings };
+  const updated: FrameFillGlobalSettings = sanitizeGlobal({ ...current, ...settings });
 
   if (!isChromeStorageAvailable()) {
     memoryStore.globalSettings = updated;
@@ -70,12 +112,12 @@ export async function saveGlobalSettings(
  */
 export async function getAllSiteSettings(): Promise<SiteSettingsMap> {
   if (!isChromeStorageAvailable()) {
-    return { ...memoryStore.siteSettings };
+    return sanitizeSites(memoryStore.siteSettings);
   }
 
   try {
     const result = await chrome.storage.local.get(STORAGE_KEYS.SITE_SETTINGS);
-    return (result[STORAGE_KEYS.SITE_SETTINGS] as SiteSettingsMap) || {};
+    return sanitizeSites(result[STORAGE_KEYS.SITE_SETTINGS]);
   } catch (err) {
     console.warn('[FrameFill] Failed to load site settings:', err);
     return {};
@@ -92,7 +134,7 @@ export async function getSiteConfig(
   const allSites = await getAllSiteSettings();
   const normalizedHost = normalizeHostname(hostname);
 
-  if (allSites[normalizedHost]) {
+  if (Object.hasOwn(allSites, normalizedHost)) {
     return allSites[normalizedHost];
   }
 
@@ -113,11 +155,11 @@ export async function saveSiteConfig(
 ): Promise<FrameFillSiteConfig> {
   const normalizedHost = normalizeHostname(hostname);
   const current = await getSiteConfig(normalizedHost);
-  const updated: FrameFillSiteConfig = {
+  const updated: FrameFillSiteConfig = sanitizeSite({
     ...current,
     ...config,
     lastUpdated: Date.now()
-  };
+  }) ?? current;
 
   const allSites = await getAllSiteSettings();
   allSites[normalizedHost] = updated;
@@ -129,7 +171,7 @@ export async function saveSiteConfig(
 
   try {
     await chrome.storage.local.set({
-      [STORAGE_KEYS.SITE_SETTINGS]: allSites
+      [STORAGE_KEYS.SITE_SETTINGS]: { ...allSites }
     });
     return updated;
   } catch (err) {
@@ -154,7 +196,7 @@ export async function resetSiteConfig(hostname: string): Promise<void> {
 
   try {
     await chrome.storage.local.set({
-      [STORAGE_KEYS.SITE_SETTINGS]: allSites
+      [STORAGE_KEYS.SITE_SETTINGS]: { ...allSites }
     });
   } catch (err) {
     console.error('[FrameFill] Failed to reset site config for', hostname, err);

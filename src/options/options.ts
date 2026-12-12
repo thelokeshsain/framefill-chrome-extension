@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!sitesList) return;
 
     const hostnames = Object.keys(sites);
-    sitesList.innerHTML = '';
+    sitesList.replaceChildren();
 
     if (hostnames.length === 0) {
       if (emptySitesMessage) {
