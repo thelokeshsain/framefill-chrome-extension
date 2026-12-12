@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FRAMEFILL — Settings</title>
+  <link rel="stylesheet" href="./options.css">
+</head>
+<body>
+  <div class="options-layout">
+    <!-- Header -->
+    <header class="options-header">
+      <div class="brand">
+        <h1 class="brand-title">FRAMEFILL</h1>
+        <span class="brand-subtitle">Fill the frame. Keep the content.</span>
+      </div>
+      <span class="version-tag">Version 1.0.0</span>
+    </header>
+
+    <main class="options-main">
+      <!-- Section: Global Behavior -->
+      <section class="settings-card">
+        <h2 class="card-heading">Global Preferences</h2>
+
+        <div class="setting-item">
+          <div class="setting-meta">
+            <label for="defaultModeSelect" class="setting-title">Default Scaling Mode</label>
+            <p class="setting-desc">The mode applied when encountering video elements for the first time.</p>
+          </div>
+          <select id="defaultModeSelect" class="select-control">
+            <option value="smart-fill">Smart Fill (Non-cropping)</option>
+            <option value="original">Original</option>
+            <option value="stretch">Stretch</option>
+            <option value="crop">Crop (Cinematic cover)</option>
+            <option value="crop-detect">Trim Black Bars (detect baked-in bars)</option>
+            <option value="crop-detect-fit">Trim Bars, Keep Ratio (no distortion)</option>
+            <option value="auto">Auto</option>
+          </select>
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-meta">
+            <label for="floatingIndicatorToggle" class="setting-title">Floating Video Indicator</label>
+            <p class="setting-desc">Briefly display a discreet badge in the player corner when mode or state changes.</p>
+          </div>
+          <label class="switch" for="floatingIndicatorToggle">
+            <input type="checkbox" id="floatingIndicatorToggle" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-meta">
+            <label for="autoEnableToggle" class="setting-title">Auto-enable on New Sites</label>
+            <p class="setting-desc">Automatically engage FrameFill when videos are detected on websites without saved rules.</p>
+          </div>
+          <label class="switch" for="autoEnableToggle">
+            <input type="checkbox" id="autoEnableToggle" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Section: Saved Sites -->
+      <section class="settings-card">
+        <div class="card-header-flex">
+          <div>
+            <h2 class="card-heading">Configured Websites</h2>
+            <p class="setting-desc">Custom mode overrides saved per website domain.</p>
+          </div>
+          <button type="button" id="btnClearAllSites" class="danger-btn">Clear All</button>
+        </div>
+
+        <div id="sitesList" class="sites-list">
+          <p class="empty-state" id="emptySitesMessage">No custom website overrides saved yet. FrameFill uses global defaults.</p>
+        </div>
+      </section>
+
+      <!-- Section: Keyboard Shortcuts Reference -->
+      <section class="settings-card">
+        <h2 class="card-heading">Keyboard Shortcuts</h2>
+        <div class="shortcut-grid">
+          <div class="shortcut-row">
+            <span class="shortcut-action">Toggle FrameFill</span>
+            <kbd class="shortcut-key">Alt + Shift + F</kbd>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-action">Switch to Original Mode</span>
+            <kbd class="shortcut-key">1</kbd>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-action">Switch to Smart Fill Mode</span>
+            <kbd class="shortcut-key">2</kbd>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-action">Switch to Stretch Mode</span>
+            <kbd class="shortcut-key">3</kbd>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-action">Switch to Crop Mode</span>
+            <kbd class="shortcut-key">4</kbd>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-action">Switch to Auto Mode</span>
+            <kbd class="shortcut-key">5</kbd>
+          </div>
+        </div>
+        <p class="footnote">Keys 1–5 switch modes while video is playing or in fullscreen without interfering with typing.</p>
+      </section>
+
+      <!-- Technical Architecture & Mathematical Principle -->
+      <section class="settings-card explanation-card">
+        <h2 class="card-heading">Mathematical Constraint & Smart Fill Principle</h2>
+        <p class="explanation-text">
+          On a 16:10 laptop screen (such as ASUS Vivobook S 14 at 1920×1200), standard 16:9 media (1920×1080) naturally creates black bars top and bottom.
+        </p>
+        <p class="explanation-text">
+          It is mathematically impossible to simultaneously fill a 16:10 rectangle, preserve 16:9 geometry, eliminate bars, avoid cropping, and introduce no distortion without generating new pixels.
+        </p>
+        <p class="explanation-text">
+          <strong>Smart Fill</strong> solves this realistically: it eliminates the letterbox bars by applying an exact vertical non-cropping scale factor (1.111×), preserving 100% of horizontal and vertical source pixels, keeping subtitles completely legible, maintaining player controls, and introducing zero decoding latency or frame drops.
+        </p>
+      </section>
+    </main>
+
+    <footer class="options-footer">
+      <span>FRAMEFILL · 100% Local · Zero Analytics · No External Network Calls</span>
+    </footer>
+  </div>
+
+  <script type="module" src="./options.ts"></script>
+</body>
+</html>

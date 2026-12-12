@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FRAMEFILL</title>
+  <link rel="stylesheet" href="./popup.css">
+</head>
+<body>
+  <div class="popup-container">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <h1 class="logo-title">FRAMEFILL</h1>
+        <span class="tagline">Fill the frame. Keep the content.</span>
+      </div>
+      <label class="switch" for="powerToggle" title="Toggle FrameFill">
+        <input type="checkbox" id="powerToggle" aria-label="Toggle FrameFill on or off" checked>
+        <span class="slider" aria-hidden="true"></span>
+      </label>
+    </header>
+
+    <!-- Main Controls -->
+    <main class="main-content">
+      <!-- Mode Selection -->
+      <section class="control-row">
+        <label for="modeSelect" class="control-label">Mode</label>
+        <div class="select-wrapper">
+          <select id="modeSelect" class="select-input" aria-label="Select scaling mode">
+            <option value="smart-fill">Smart Fill</option>
+            <option value="original">Original</option>
+            <option value="stretch">Stretch</option>
+            <option value="crop">Crop</option>
+            <option value="crop-detect">Trim Black Bars</option>
+            <option value="crop-detect-fit">Trim Bars (Keep Ratio)</option>
+            <option value="auto">Auto</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Video & Screen Metrics Display -->
+      <section class="metrics-card">
+        <div class="metric-row">
+          <span class="metric-label">Current video</span>
+          <span class="metric-value" id="currentVideoRatio">Detecting...</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Screen</span>
+          <span class="metric-value" id="screenRatio">16:10</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Status</span>
+          <span class="metric-value status-badge" id="cropStatus">✓ No cropping</span>
+        </div>
+      </section>
+
+      <hr class="divider">
+
+      <!-- Advanced Section -->
+      <section class="advanced-section">
+        <span class="section-title">Advanced</span>
+        
+        <label class="checkbox-row" for="rememberSite">
+          <input type="checkbox" id="rememberSite" checked>
+          <span class="checkbox-custom" aria-hidden="true"></span>
+          <span class="checkbox-text">Remember setting for this website</span>
+        </label>
+
+        <label class="checkbox-row" for="enableAuto">
+          <input type="checkbox" id="enableAuto" checked>
+          <span class="checkbox-custom" aria-hidden="true"></span>
+          <span class="checkbox-text">Enable automatically</span>
+        </label>
+
+        <div class="shortcut-info">
+          <span class="shortcut-label">Keyboard shortcut</span>
+          <kbd class="shortcut-kbd" id="shortcutDisplay">Alt + Shift + F</kbd>
+        </div>
+      </section>
+
+      <hr class="divider">
+
+      <!-- Footer Navigation Actions -->
+      <footer class="footer-actions">
+        <button type="button" id="btnResetSite" class="text-btn">Reset website</button>
+        <div class="footer-links">
+          <button type="button" id="btnSettings" class="text-btn">Settings</button>
+          <button type="button" id="btnAbout" class="text-btn">About</button>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Minimal About Overlay Dialog -->
+    <div id="aboutModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+      <div class="modal-card">
+        <h2 id="aboutTitle" class="modal-title">FRAMEFILL</h2>
+        <p class="modal-tagline">Fill the frame. Keep the content.</p>
+        <p class="modal-desc">
+          Intelligently renders online video to fill 16:10 laptop displays without cropping original video frames, obscuring subtitles, or modifying video streams.
+        </p>
+        <div class="modal-details">
+          <div><strong>Target:</strong> 16:10 Displays (e.g. ASUS Vivobook S 14)</div>
+          <div><strong>Zero Crop:</strong> 100% of source pixels preserved</div>
+          <div><strong>Privacy:</strong> 100% Local · No tracking · No network calls</div>
+          <div><strong>Version:</strong> 1.0.0</div>
+        </div>
+        <button type="button" id="btnCloseAbout" class="primary-btn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./popup.ts"></script>
+</body>
+</html>

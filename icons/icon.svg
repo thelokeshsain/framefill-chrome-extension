@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0a84ff"/>
+      <stop offset="100%" stop-color="#0066cc"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded Base Background -->
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="url(#bgGrad)"/>
+  
+  <!-- Outer 16:10 Laptop Screen Frame -->
+  <rect x="22" y="28" width="84" height="72" rx="8" fill="none" stroke="#ffffff" stroke-width="4.5"/>
+  
+  <!-- Inner Expanding Arrows / Scaling Indicators -->
+  <path d="M64 43 L64 36 M64 36 L58 41 M64 36 L70 41" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M64 85 L64 92 M64 92 L58 87 M64 92 L70 87" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  
+  <!-- Inner Frame Content Indicator (Center Play Triangle / Non-cropped Media) -->
+  <polygon points="59,57 59,71 73,64" fill="#ffffff"/>
+</svg>

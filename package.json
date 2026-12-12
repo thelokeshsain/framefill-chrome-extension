@@ -1,0 +1,28 @@
+{
+  "name": "framefill",
+  "version": "1.0.0",
+  "description": "Fill the frame. Keep the content. Intelligent non-cropping video scaling for 16:10 screens.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/build.js",
+    "build": "tsc --noEmit && node scripts/build.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint \"src/**/*.ts\" \"tests/**/*.ts\"",
+    "format": "prettier --write \"src/**/*.{ts,html,css}\" \"tests/**/*.ts\""
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.280",
+    "@types/node": "^22.10.1",
+    "@typescript-eslint/eslint-plugin": "^8.18.0",
+    "@typescript-eslint/parser": "^8.18.0",
+    "eslint": "^9.16.0",
+    "jsdom": "^25.0.1",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3",
+    "vitest": "^2.1.8"
+  }
+}

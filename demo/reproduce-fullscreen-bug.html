@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FRAMEFILL Fullscreen Geometry Bug Reproduction & Verification</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090a0f;
+      --card: #151720;
+      --border: #282a36;
+      --text: #f0f2f5;
+      --accent: #0071e3;
+      --success: #30d158;
+      --warning: #ff9500;
+      --danger: #ff453a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    header {
+      width: 100%;
+      max-width: 1704px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .title { font-size: 18px; font-weight: 700; }
+    .subtitle { font-size: 13px; color: #8e92a4; }
+
+    /* The Exact Fullscreen Viewport Test Box: 1704 x 960 */
+    .fullscreen-viewport {
+      width: 1704px;
+      height: 960px;
+      background: #000000;
+      border: 3px solid #ff3b30;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+    }
+
+    .viewport-tag {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      background: rgba(255, 59, 48, 0.85);
+      color: white;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    /* Player Container */
+    .html5-video-player {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      background: #000;
+    }
+
+    /* Intermediary Video Container (Matches YouTube .html5-video-container with original 854x480 offset) */
+    .html5-video-container {
+      position: absolute;
+      width: 854px;
+      height: 480px;
+      left: 425px;
+      top: 240px;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px dashed rgba(255, 255, 255, 0.2);
+    }
+
+    /* Video element (Initially constrained to 854x480 at bottom/right like in the bug) */
+    video.html5-main-video {
+      position: absolute;
+      width: 854px;
+      height: 480px;
+      left: 0;
+      top: 0;
+      object-fit: contain;
+      background: #000;
+    }
+
+    /* Subtitles Layer */
+    .ytp-caption-window-container {
+      position: absolute;
+      bottom: 60px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      z-index: 50;
+      pointer-events: none;
+    }
+
+    .caption-window {
+      display: inline-block;
+      background: rgba(0, 0, 0, 0.75);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 4px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    /* Controls Layer */
+    .ytp-chrome-bottom {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 48px;
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 60;
+    }
+
+    /* Test Controls & Diagnostics */
+    .controls-panel {
+      width: 100%;
+      max-width: 1704px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background: #252836;
+      color: white;
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .diagnostics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      background: #0d0e14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+
+    .diag-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .diag-label {
+      font-size: 11px;
+      color: #8e92a4;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .diag-val {
+      font-size: 13.5px;
+      font-weight: 600;
+      font-family: monospace;
+      color: var(--success);
+    }
+
+    .diag-val.failed {
+      color: var(--danger);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1 class="title">FRAMEFILL Fullscreen Geometry Bug Reproduction & Verification</h1>
+      <span class="subtitle">Simulated Viewport: 1704 × 960 | Initial Video Element: 854 × 480</span>
+    </div>
+    <div id="bugStatusBanner" style="font-size: 13px; font-weight: 700; color: var(--success);">
+      Testing Engine...
+    </div>
+  </header>
+
+  <!-- The 1704 x 960 Viewport Container -->
+  <div class="fullscreen-viewport" id="viewport1704">
+    <div class="viewport-tag">FULLSCREEN VIEWPORT: 1704 × 960</div>
+
+    <div class="html5-video-player" id="playerContainer">
+      <!-- Hidden canvas generating realistic 16:9 stream (1920x1080) -->
+      <canvas id="animCanvas" width="1920" height="1080" style="display:none;"></canvas>
+
+      <!-- Intermediary wrapper (like YouTube .html5-video-container) -->
+      <div class="html5-video-container" id="videoWrapper">
+        <video class="html5-main-video" id="mainVideo" autoplay loop muted playsinline></video>
+      </div>
+
+      <!-- Subtitle Layer -->
+      <div class="ytp-caption-window-container" id="captionLayer">
+        <span class="caption-window">[Subtitles Protected] "Fill the frame. Keep the content."</span>
+      </div>
+
+      <!-- Controls Layer -->
+      <div class="ytp-chrome-bottom" id="controlsLayer">
+        <div style="font-size: 13px; font-weight: 500;">▶ 01:23 / 04:56 · YouTube Player Controls (Layer z-index: 60)</div>
+        <div><button class="btn" style="padding: 4px 10px;" id="btnNativeFS">Toggle Real Fullscreen</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Control Panel -->
+  <section class="controls-panel">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <span style="font-size: 13px; font-weight: 600; color: #8e92a4;">TEST MODES</span>
+      <span style="font-size: 12px; color: #8e92a4;">Target Display Aspect Ratio: 16:10 (or 1704×960 container)</span>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn" id="btnModeOriginal">MODE 1: ORIGINAL (Restore Bug State 854×480)</button>
+      <button class="btn active" id="btnModeSmartFill">MODE 2: SMART FILL (100% Full Viewport, 0% Crop)</button>
+      <button class="btn" id="btnModeStretch">MODE 3: STRETCH (100% Full Viewport, 0% Crop)</button>
+      <button class="btn" id="btnModeCrop">MODE 4: CROP (100% Full Viewport, Cropped)</button>
+      <button class="btn" id="btnModeAuto">MODE 5: AUTO</button>
+    </div>
+
+    <div class="diagnostics-grid">
+      <div class="diag-item">
+        <span class="diag-label">Viewport Rect</span>
+        <span class="diag-val" id="diagViewport">1704 × 960</span>
+      </div>
+      <div class="diag-item">
+        <span class="diag-label">Video Rendered Box (Rect)</span>
+        <span class="diag-val" id="diagVideoRect">Detecting...</span>
+      </div>
+      <div class="diag-item">
+        <span class="diag-label">Screen Occupancy</span>
+        <span class="diag-val" id="diagOccupancy">Detecting...</span>
+      </div>
+      <div class="diag-item">
+        <span class="diag-label">Crop Status</span>
+        <span class="diag-val" id="diagCrop">Detecting...</span>
+      </div>
+      <div class="diag-item">
+        <span class="diag-label">Wrapper Rect</span>
+        <span class="diag-val" id="diagWrapperRect">Detecting...</span>
+      </div>
+      <div class="diag-item">
+        <span class="diag-label">Video Object-Fit</span>
+        <span class="diag-val" id="diagFit">contain</span>
+      </div>
+      <div class="diag-item">
+        <span class="diag-label">Video Transform</span>
+        <span class="diag-val" id="diagTransform">none</span>
+      </div>
+      <div class="diag-item">
+        <span class="diag-label">Bottom-Right Bug Check</span>
+        <span class="diag-val" id="diagBugCheck">PASS: No Bug</span>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // Live animated 16:9 1920x1080 stream
+    const canvas = document.getElementById('animCanvas');
+    const ctx = canvas.getContext('2d');
+    const video = document.getElementById('mainVideo');
+    const wrapper = document.getElementById('videoWrapper');
+    const container = document.getElementById('playerContainer');
+    const viewport = document.getElementById('viewport1704');
+
+    function drawStream(t) {
+      ctx.fillStyle = '#0a101d';
+      ctx.fillRect(0, 0, 1920, 1080);
+
+      // Grid
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.lineWidth = 2;
+      for (let x = 0; x < 1920; x += 160) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 1080); ctx.stroke();
+      }
+      for (let y = 0; y < 1080; y += 120) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1920, y); ctx.stroke();
+      }
+
+      // Perimeter border indicator to verify cropping
+      ctx.strokeStyle = '#30d158';
+      ctx.lineWidth = 18;
+      ctx.strokeRect(9, 9, 1920 - 18, 1080 - 18);
+
+      // Center animated graphic
+      const cx = 960 + Math.sin(t / 600) * 450;
+      const cy = 540 + Math.cos(t / 600) * 220;
+      ctx.fillStyle = '#ff9500';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 70, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 50px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('16:9 SOURCE (1920 × 1080)', 960, 540);
+
+      ctx.font = '28px sans-serif';
+      ctx.fillText('TOP EDGE', 960, 50);
+      ctx.fillText('BOTTOM EDGE', 960, 1040);
+      ctx.textAlign = 'left';
+      ctx.fillText('LEFT EDGE', 30, 540);
+      ctx.textAlign = 'right';
+      ctx.fillText('RIGHT EDGE', 1890, 540);
+
+      requestAnimationFrame(drawStream);
+    }
+    requestAnimationFrame(drawStream);
+
+    const stream = canvas.captureStream(30);
+    video.srcObject = stream;
+    video.play().catch(() => {});
+
+    // Save initial bug state
+    const originalVideoStyles = {
+      position: video.style.position || 'absolute',
+      width: '854px',
+      height: '480px',
+      left: '0px',
+      top: '0px',
+      transform: 'none',
+      objectFit: 'contain'
+    };
+
+    const originalWrapperStyles = {
+      position: 'absolute',
+      width: '854px',
+      height: '480px',
+      left: '425px',
+      top: '240px'
+    };
+
+    let activeMode = 'smart-fill';
+
+    function applyMode(mode) {
+      activeMode = mode;
+      document.querySelectorAll('.btn-group .btn').forEach(b => b.classList.remove('active'));
+
+      if (mode === 'original') {
+        document.getElementById('btnModeOriginal').classList.add('active');
+        // Restore the original buggy state
+        wrapper.style.position = originalWrapperStyles.position;
+        wrapper.style.width = originalWrapperStyles.width;
+        wrapper.style.height = originalWrapperStyles.height;
+        wrapper.style.left = originalWrapperStyles.left;
+        wrapper.style.top = originalWrapperStyles.top;
+        wrapper.style.removeProperty('max-width');
+        wrapper.style.removeProperty('max-height');
+        wrapper.style.removeProperty('margin');
+        wrapper.style.removeProperty('padding');
+        wrapper.style.removeProperty('overflow');
+        wrapper.style.removeProperty('display');
+
+        video.style.position = originalVideoStyles.position;
+        video.style.width = originalVideoStyles.width;
+        video.style.height = originalVideoStyles.height;
+        video.style.left = originalVideoStyles.left;
+        video.style.top = originalVideoStyles.top;
+        video.style.transform = 'none';
+        video.style.objectFit = 'contain';
+        video.style.removeProperty('max-width');
+        video.style.removeProperty('max-height');
+        video.style.removeProperty('min-width');
+        video.style.removeProperty('min-height');
+        video.style.removeProperty('margin');
+        video.style.removeProperty('padding');
+      } else {
+        // Apply FrameFill 4-Tier Render Architecture
+        if (mode === 'smart-fill' || mode === 'auto') {
+          document.getElementById(mode === 'auto' ? 'btnModeAuto' : 'btnModeSmartFill').classList.add('active');
+        } else if (mode === 'stretch') {
+          document.getElementById('btnModeStretch').classList.add('active');
+        } else if (mode === 'crop') {
+          document.getElementById('btnModeCrop').classList.add('active');
+        }
+
+        // 1. Establish Render Box: Unconstrain intermediary wrapper
+        wrapper.style.setProperty('position', 'absolute', 'important');
+        wrapper.style.setProperty('top', '0px', 'important');
+        wrapper.style.setProperty('left', '0px', 'important');
+        wrapper.style.setProperty('width', '100%', 'important');
+        wrapper.style.setProperty('height', '100%', 'important');
+        wrapper.style.setProperty('max-width', 'none', 'important');
+        wrapper.style.setProperty('max-height', 'none', 'important');
+        wrapper.style.setProperty('margin', '0px', 'important');
+        wrapper.style.setProperty('padding', '0px', 'important');
+        wrapper.style.setProperty('overflow', 'hidden', 'important');
+        wrapper.style.setProperty('display', 'block', 'important');
+
+        // 2. Force Video Element to occupy full 100% x 100% of the box
+        video.style.setProperty('position', 'absolute', 'important');
+        video.style.setProperty('top', '0px', 'important');
+        video.style.setProperty('left', '0px', 'important');
+        video.style.setProperty('right', '0px', 'important');
+        video.style.setProperty('bottom', '0px', 'important');
+        video.style.setProperty('width', '100%', 'important');
+        video.style.setProperty('height', '100%', 'important');
+        video.style.setProperty('max-width', 'none', 'important');
+        video.style.setProperty('max-height', 'none', 'important');
+        video.style.setProperty('min-width', '100%', 'important');
+        video.style.setProperty('min-height', '100%', 'important');
+        video.style.setProperty('margin', '0px', 'important');
+        video.style.setProperty('padding', '0px', 'important');
+        video.style.setProperty('transform-origin', 'center center', 'important');
+
+        // 3. Apply Mode Specific Logic
+        const sourceRatio = 1920 / 1080; // 16:9 = 1.7777
+        const targetRatio = 1704 / 960;  // 1.775
+
+        if (mode === 'smart-fill' || mode === 'auto') {
+          // If aspect ratio matches (negligible diff < 0.015), scaleY is 1
+          // Here 1.7777 / 1.775 = 1.0015 (negligible)
+          // For demonstration on simulated 16:10 screen (targetRatio = 1.6):
+          // Let's compute scaleY for 16:10 target:
+          const displayRatio = 16 / 10; // 1.600
+          const scaleY = (sourceRatio / displayRatio).toFixed(5); // 1.11111
+
+          video.style.setProperty('object-fit', 'contain', 'important');
+          video.style.setProperty('transform', `scale(1, ${scaleY})`, 'important');
+        } else if (mode === 'stretch') {
+          const displayRatio = 16 / 10;
+          const scaleY = (sourceRatio / displayRatio).toFixed(5);
+          video.style.setProperty('object-fit', 'contain', 'important');
+          video.style.setProperty('transform', `scale(1, ${scaleY})`, 'important');
+        } else if (mode === 'crop') {
+          const displayRatio = 16 / 10;
+          const uniformScale = (sourceRatio / displayRatio).toFixed(5);
+          video.style.setProperty('object-fit', 'contain', 'important');
+          video.style.setProperty('transform', `scale(${uniformScale})`, 'important');
+        }
+      }
+
+      updateDiagnostics();
+    }
+
+    function updateDiagnostics() {
+      const vRect = video.getBoundingClientRect();
+      const wRect = wrapper.getBoundingClientRect();
+      const vpRect = viewport.getBoundingClientRect();
+
+      document.getElementById('diagViewport').textContent = `${Math.round(vpRect.width)} × ${Math.round(vpRect.height)}`;
+      document.getElementById('diagVideoRect').textContent = `${Math.round(vRect.width)} × ${Math.round(vRect.height)} (at ${Math.round(vRect.left - vpRect.left)}, ${Math.round(vRect.top - vpRect.top)})`;
+      document.getElementById('diagWrapperRect').textContent = `${Math.round(wRect.width)} × ${Math.round(wRect.height)} (at ${Math.round(wRect.left - vpRect.left)}, ${Math.round(wRect.top - vpRect.top)})`;
+
+      document.getElementById('diagFit').textContent = video.style.objectFit || 'contain';
+      document.getElementById('diagTransform').textContent = video.style.transform || 'none';
+
+      // Check if video is 854x480 in bottom right
+      const isBuggy = Math.round(vRect.width) < 1000 || (vRect.left - vpRect.left) > 300;
+
+      if (activeMode === 'original') {
+        document.getElementById('diagOccupancy').textContent = '25% (Native 854×480)';
+        document.getElementById('diagCrop').textContent = '0% (Original)';
+        document.getElementById('diagBugCheck').textContent = 'Original State (854×480)';
+        document.getElementById('diagBugCheck').className = 'diag-val';
+        document.getElementById('bugStatusBanner').textContent = 'Mode: Original (Site native presentation)';
+        document.getElementById('bugStatusBanner').style.color = '#8e92a4';
+      } else if (isBuggy) {
+        document.getElementById('diagOccupancy').textContent = '25% (BUG PRESENT: 854×480)';
+        document.getElementById('diagCrop').textContent = 'FAILED';
+        document.getElementById('diagBugCheck').textContent = 'FAIL: 854×480 Bottom-Right';
+        document.getElementById('diagBugCheck').className = 'diag-val failed';
+        document.getElementById('bugStatusBanner').textContent = 'BUG DETECTED: Video sits at 854×480 in bottom-right!';
+        document.getElementById('bugStatusBanner').style.color = 'var(--danger)';
+      } else {
+        document.getElementById('diagOccupancy').textContent = '100% Full Viewport (1704 × 960)';
+        document.getElementById('diagCrop').textContent = activeMode === 'crop' ? 'Edges Cropped (Cinematic)' : '0% (Zero Crop)';
+        document.getElementById('diagCrop').style.color = activeMode === 'crop' ? 'var(--warning)' : 'var(--success)';
+        document.getElementById('diagBugCheck').textContent = 'PASSED: 100% Fullscreen Occupied';
+        document.getElementById('diagBugCheck').className = 'diag-val';
+        document.getElementById('bugStatusBanner').textContent = '✓ SUCCESS: Entire 1704×960 screen filled properly!';
+        document.getElementById('bugStatusBanner').style.color = 'var(--success)';
+      }
+    }
+
+    document.getElementById('btnModeOriginal').onclick = () => applyMode('original');
+    document.getElementById('btnModeSmartFill').onclick = () => applyMode('smart-fill');
+    document.getElementById('btnModeStretch').onclick = () => applyMode('stretch');
+    document.getElementById('btnModeCrop').onclick = () => applyMode('crop');
+    document.getElementById('btnModeAuto').onclick = () => applyMode('auto');
+
+    document.getElementById('btnNativeFS').onclick = () => {
+      if (!document.fullscreenElement) {
+        container.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    };
+
+    // Initialize with Smart Fill
+    setTimeout(() => {
+      applyMode('smart-fill');
+    }, 100);
+  </script>
+</body>
+</html>

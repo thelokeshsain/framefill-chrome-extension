@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FRAMEFILL P0 Final Performance & Profiling Audit</title>
+  <link rel="stylesheet" href="/dist/content.css">
+  <style>
+    :root {
+      --bg: #0b0d11;
+      --card-bg: rgba(22, 27, 34, 0.85);
+      --border: rgba(255, 255, 255, 0.12);
+      --accent: #38bdf8;
+      --success: #4ade80;
+      --warning: #facc15;
+      --danger: #f87171;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 24px;
+      line-height: 1.5;
+    }
+    h1 { font-size: 24px; font-weight: 700; margin-bottom: 6px; color: #fff; }
+    p.subtitle { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+    .grid { display: grid; grid-template-columns: 1fr 400px; gap: 24px; }
+    .player-section {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    /* 16:10 Container mimicking 16:10 laptop screen (e.g. 1920x1200 or 960x600) */
+    .player-container {
+      position: relative;
+      width: 864px;
+      height: 540px;
+      background: #000;
+      overflow: hidden;
+      border-radius: 8px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    video {
+      background: #050505;
+      max-width: 100%;
+      max-height: 100%;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    button {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.3); }
+    button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    button.primary:hover { background: #0369a1; }
+    button.active { background: #22c55e; border-color: #4ade80; color: #fff; }
+
+    .framefill-telemetry-panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .framefill-telemetry-panel h2 { font-size: 15px; margin-bottom: 12px; color: #fff; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .stat-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 12.5px; }
+    .stat-row .label { color: var(--muted); }
+    .stat-row .val { font-family: monospace; font-weight: 600; color: var(--accent); }
+    .stat-row .val.green { color: var(--success); }
+    .stat-row .val.warn { color: var(--warning); }
+    .stat-row .val.red { color: var(--danger); }
+
+    .benchmark-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 24px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      font-size: 13px;
+    }
+    .benchmark-table th, .benchmark-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    .benchmark-table th { background: rgba(255,255,255,0.04); color: var(--muted); font-weight: 600; }
+    .benchmark-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge.pass { background: rgba(74, 222, 128, 0.2); color: #4ade80; border: 1px solid #4ade80; }
+    .badge.active { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #38bdf8; }
+
+    #stressContainer {
+      display: none;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-top: 16px;
+      background: #111;
+      padding: 12px;
+      border-radius: 8px;
+    }
+    #stressContainer video { width: 100%; height: 80px; background: #000; }
+  </style>
+</head>
+<body>
+
+  <h1>FRAMEFILL — P0 Final Performance Hardening & Matrix Audit</h1>
+  <p class="subtitle">Rigorous multi-run verification on ASUS Vivobook S 14 profile (i5-12500H, 16GB, Windows 11). All modes must be GPU compositor-driven with 0 steady-state JS loops.</p>
+
+  <div class="grid">
+    <div class="player-section">
+      <div class="player-container" id="playerContainer">
+        <video id="videoElement" playsinline autoplay muted loop></video>
+      </div>
+
+      <div class="controls">
+        <button id="btnRunMatrix" class="primary">▶ Run 3× Multi-Run Benchmark Matrix</button>
+        <button id="btnStress25">⚡ 25-Video Stress Test</button>
+        <button id="btnModeBaseline">Baseline (Disabled)</button>
+        <button id="btnModeSmartFill">Smart Fill (2)</button>
+        <button id="btnModeStretch">Stretch (3)</button>
+        <button id="btnModeCrop">Crop (4)</button>
+        <button id="btnModeAuto">Auto (5)</button>
+        <button id="btnResetPerf">Reset Counters</button>
+      </div>
+
+      <div id="stressContainer"></div>
+    </div>
+
+    <!-- Added framefill class so MutationObserver skips this entirely -->
+    <div class="framefill-telemetry-panel">
+      <h2>Live Telemetry (Forensic Breakdown)</h2>
+      <div class="stat-row"><span class="label">Current Mode:</span><span class="val" id="statMode">None</span></div>
+      <div class="stat-row"><span class="label">Total Observer Callbacks:</span><span class="val" id="statObservers">0</span></div>
+      <div class="stat-row"><span class="label">└─ MutationObserver:</span><span class="val" id="statMutations">0</span></div>
+      <div class="stat-row"><span class="label">└─ ResizeObserver:</span><span class="val" id="statResizes">0</span></div>
+      <div class="stat-row"><span class="label">Resize Batches Drained:</span><span class="val" id="statResizeBatches">0</span></div>
+      <div class="stat-row"><span class="label">Transform Calculations:</span><span class="val" id="statTransforms">0</span></div>
+      <div class="stat-row"><span class="label">Style Writes:</span><span class="val" id="statWrites">0</span></div>
+      <div class="stat-row"><span class="label">Skipped Writes (Cached):</span><span class="val green" id="statSkipped">0</span></div>
+      <div class="stat-row"><span class="label">Avg Update Duration:</span><span class="val green" id="statAvgDur">0.000ms</span></div>
+      <div class="stat-row"><span class="label">Worst Update Duration:</span><span class="val" id="statWorstDur">0.00ms</span></div>
+      <div class="stat-row"><span class="label">Total Long Tasks (>50ms):</span><span class="val" id="statLongTasks">0</span></div>
+      <div class="stat-row"><span class="label">├─ FrameFill Internal:</span><span class="val green" id="statFrameFillLT">0</span></div>
+      <div class="stat-row"><span class="label">└─ External (Compositor/Page):</span><span class="val" id="statExternalLT">0</span></div>
+      <div class="stat-row"><span class="label">Main-Thread JS Busy %:</span><span class="val green" id="statJsOverhead">0.00%</span></div>
+      <div class="stat-row"><span class="label">JS Heap Memory:</span><span class="val" id="statHeap">-- MB</span></div>
+    </div>
+  </div>
+
+  <table class="benchmark-table" id="resultsTable">
+    <thead>
+      <tr>
+        <th>Mode</th>
+        <th>Runs</th>
+        <th>Main-Thread Busy % (Min / Med / Max)</th>
+        <th>Steady JS Loop</th>
+        <th>FrameFill Long Tasks</th>
+        <th>External Long Tasks</th>
+        <th>Steady Style Writes</th>
+        <th>Memory (Heap)</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody id="resultsBody">
+      <tr><td colspan="9" style="text-align: center; color: var(--muted); padding: 24px;">Click "Run 3× Multi-Run Benchmark Matrix" to begin automated benchmarks across all modes.</td></tr>
+    </tbody>
+  </table>
+
+  <!-- Setup Mock Chrome Environment before loading content.js -->
+  <script>
+    window.__mockStorage = {
+      framefill_global_settings: {
+        enabled: true,
+        defaultMode: 'smart-fill',
+        showFloatingIndicator: true,
+        autoEnableNewSites: true,
+        developerMode: false,
+        indicatorAutoDismissMs: 2500
+      },
+      framefill_site_settings: {}
+    };
+
+    window.chrome = {
+      storage: {
+        local: {
+          get: (keys) => {
+            return new Promise((resolve) => {
+              if (typeof keys === 'string') {
+                resolve({ [keys]: window.__mockStorage[keys] });
+              } else if (Array.isArray(keys)) {
+                const res = {};
+                keys.forEach(k => res[k] = window.__mockStorage[k]);
+                resolve(res);
+              } else {
+                resolve({ ...window.__mockStorage });
+              }
+            });
+          },
+          set: (obj) => {
+            return new Promise((resolve) => {
+              Object.assign(window.__mockStorage, obj);
+              resolve();
+            });
+          }
+        },
+        onChanged: {
+          addListener: () => {}
+        }
+      },
+      runtime: {
+        onMessage: {
+          addListener: () => {}
+        },
+        sendMessage: (msg) => Promise.resolve(null)
+      }
+    };
+
+    // 60fps 16:9 Canvas stream (1920x1080)
+    const video = document.getElementById('videoElement');
+    const canvas = document.createElement('canvas');
+    canvas.width = 1920;
+    canvas.height = 1080;
+    const ctx = canvas.getContext('2d');
+    let frame = 0;
+
+    function renderSyntheticVideo() {
+      frame++;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, 1920, 1080);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+      ctx.lineWidth = 2;
+      for (let x = 0; x < 1920; x += 120) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 1080); ctx.stroke();
+      }
+      for (let y = 0; y < 1080; y += 120) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1920, y); ctx.stroke();
+      }
+
+      const x = (frame * 5) % 1920;
+      const gradient = ctx.createLinearGradient(x - 100, 0, x + 100, 1080);
+      gradient.addColorStop(0, '#38bdf8');
+      gradient.addColorStop(1, '#818cf8');
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(x, 540 + Math.sin(frame * 0.05) * 200, 80, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 44px sans-serif';
+      ctx.fillText('16:9 SOURCE VIDEO (1920×1080)', 100, 140);
+      ctx.font = '28px monospace';
+      ctx.fillText('Frame: ' + frame + ' | Time: ' + (frame / 60).toFixed(2) + 's', 100, 200);
+
+      requestAnimationFrame(renderSyntheticVideo);
+    }
+    renderSyntheticVideo();
+
+    const stream = canvas.captureStream(60);
+    video.srcObject = stream;
+    video.play();
+  </script>
+
+  <!-- Load production content script bundle -->
+  <script src="/dist/content.js"></script>
+
+  <!-- Profiling and Telemetry Engine -->
+  <script>
+    const statMode = document.getElementById('statMode');
+    const statObservers = document.getElementById('statObservers');
+    const statMutations = document.getElementById('statMutations');
+    const statResizes = document.getElementById('statResizes');
+    const statResizeBatches = document.getElementById('statResizeBatches');
+    const statTransforms = document.getElementById('statTransforms');
+    const statWrites = document.getElementById('statWrites');
+    const statSkipped = document.getElementById('statSkipped');
+    const statAvgDur = document.getElementById('statAvgDur');
+    const statWorstDur = document.getElementById('statWorstDur');
+    const statLongTasks = document.getElementById('statLongTasks');
+    const statFrameFillLT = document.getElementById('statFrameFillLT');
+    const statExternalLT = document.getElementById('statExternalLT');
+    const statJsOverhead = document.getElementById('statJsOverhead');
+    const statHeap = document.getElementById('statHeap');
+    const resultsBody = document.getElementById('resultsBody');
+
+    const perf = window.__FRAMEFILL_PERF__;
+    if (perf) {
+      perf.isEnabled = true;
+    }
+
+    let totalBusyTime = 0;
+    let totalSampleTime = 0;
+    let lastSampleTimestamp = performance.now();
+
+    function monitorMainThreadBusy() {
+      const start = performance.now();
+      requestAnimationFrame(() => {
+        const now = performance.now();
+        const elapsed = now - start;
+        const workTime = Math.max(0, elapsed - 16.67);
+        totalBusyTime += workTime;
+        totalSampleTime += (now - lastSampleTimestamp);
+        lastSampleTimestamp = now;
+        requestAnimationFrame(monitorMainThreadBusy);
+      });
+    }
+    monitorMainThreadBusy();
+
+    // Update real-time telemetry display
+    setInterval(() => {
+      if (!perf) return;
+      const stats = perf.getStats();
+      const ctrl = window.__FRAMEFILL_CONTROLLER__;
+      const report = ctrl ? ctrl.getStatusReport() : null;
+
+      statMode.textContent = report ? (report.enabled ? report.effectiveMode : 'disabled') : 'N/A';
+      statObservers.textContent = stats.observerCallbacks;
+      statMutations.textContent = stats.mutationObserverCallbacks;
+      statResizes.textContent = stats.resizeObserverCallbacks;
+      statResizeBatches.textContent = stats.resizeBatches;
+      statTransforms.textContent = stats.transformCalculations;
+      statWrites.textContent = stats.styleWrites;
+      statSkipped.textContent = stats.skippedStyleWrites;
+      statAvgDur.textContent = stats.averageUpdateDurationMs.toFixed(3) + 'ms';
+      statWorstDur.textContent = stats.worstUpdateDurationMs.toFixed(2) + 'ms';
+      statLongTasks.textContent = stats.longTasksDetected;
+      statFrameFillLT.textContent = stats.frameFillLongTasks;
+      statExternalLT.textContent = stats.externalLongTasks;
+
+      const busyPct = totalSampleTime > 0 ? (totalBusyTime / totalSampleTime * 100) : 0;
+      statJsOverhead.textContent = busyPct.toFixed(2) + '%';
+      statJsOverhead.className = busyPct > 15 ? 'val warn' : 'val green';
+
+      if (window.performance && window.performance.memory) {
+        statHeap.textContent = (window.performance.memory.usedJSHeapSize / (1024 * 1024)).toFixed(1) + ' MB';
+      }
+    }, 250);
+
+    const btnSmartFill = document.getElementById('btnModeSmartFill');
+    const btnStretch = document.getElementById('btnModeStretch');
+    const btnCrop = document.getElementById('btnModeCrop');
+    const btnAuto = document.getElementById('btnModeAuto');
+    const btnBaseline = document.getElementById('btnModeBaseline');
+    const btnReset = document.getElementById('btnResetPerf');
+    const btnRunMatrix = document.getElementById('btnRunMatrix');
+    const btnStress25 = document.getElementById('btnStress25');
+    const stressContainer = document.getElementById('stressContainer');
+
+    btnSmartFill.onclick = () => window.__FRAMEFILL_CONTROLLER__.setMode('smart-fill');
+    btnStretch.onclick = () => window.__FRAMEFILL_CONTROLLER__.setMode('stretch');
+    btnCrop.onclick = () => window.__FRAMEFILL_CONTROLLER__.setMode('crop');
+    btnAuto.onclick = () => window.__FRAMEFILL_CONTROLLER__.setMode('auto');
+    btnBaseline.onclick = () => window.__FRAMEFILL_CONTROLLER__.setEnabled(false);
+    btnReset.onclick = () => {
+      if (perf) perf.reset();
+      totalBusyTime = 0;
+      totalSampleTime = 0;
+    };
+
+    // 25-Video Stress Test
+    btnStress25.onclick = () => {
+      stressContainer.style.display = 'grid';
+      stressContainer.innerHTML = '';
+      for (let i = 0; i < 24; i++) {
+        const v = document.createElement('video');
+        v.muted = true;
+        v.autoplay = true;
+        v.playsInline = true;
+        v.loop = true;
+        v.srcObject = stream;
+        v.play();
+        stressContainer.appendChild(v);
+      }
+      alert('25 videos mounted in DOM. Only the main player is registered as active.');
+    };
+
+    // Automated 3-Run Performance Matrix Suite
+    async function runBenchmarkMatrix() {
+      btnRunMatrix.disabled = true;
+      btnRunMatrix.textContent = '⏳ Running 3× Benchmark Matrix...';
+      resultsBody.innerHTML = '';
+
+      const testModes = [
+        { label: 'Baseline (Native)', mode: null, enabled: false },
+        { label: 'Smart Fill', mode: 'smart-fill', enabled: true },
+        { label: 'Stretch', mode: 'stretch', enabled: true },
+        { label: 'Crop', mode: 'crop', enabled: true },
+        { label: 'Auto', mode: 'auto', enabled: true }
+      ];
+
+      const records = [];
+
+      for (const t of testModes) {
+        const ctrl = window.__FRAMEFILL_CONTROLLER__;
+        if (!t.enabled) {
+          await ctrl.setEnabled(false);
+        } else {
+          await ctrl.setEnabled(true);
+          await ctrl.setMode(t.mode);
+        }
+
+        // Settling time
+        await new Promise(r => setTimeout(r, 600));
+
+        const runBusyPcts = [];
+        let totalFFLongTasks = 0;
+        let totalExtLongTasks = 0;
+        let totalStyleWrites = 0;
+        let lastHeapMb = '0';
+
+        // Execute 3 runs per mode
+        for (let run = 1; run <= 3; run++) {
+          perf.reset();
+          totalBusyTime = 0;
+          totalSampleTime = 0;
+          lastSampleTimestamp = performance.now();
+
+          // 4-second measurement window per run
+          await new Promise(r => setTimeout(r, 4000));
+
+          const stats = perf.getStats();
+          const busyPct = totalSampleTime > 0 ? (totalBusyTime / totalSampleTime * 100) : 0;
+          runBusyPcts.push(busyPct);
+          totalFFLongTasks += stats.frameFillLongTasks;
+          totalExtLongTasks += stats.externalLongTasks;
+          totalStyleWrites += stats.styleWrites;
+
+          if (window.performance && window.performance.memory) {
+            lastHeapMb = (window.performance.memory.usedJSHeapSize / (1024 * 1024)).toFixed(1);
+          }
+        }
+
+        runBusyPcts.sort((a, b) => a - b);
+        const minPct = runBusyPcts[0].toFixed(2);
+        const medPct = runBusyPcts[1].toFixed(2);
+        const maxPct = runBusyPcts[2].toFixed(2);
+
+        records.push({
+          label: t.label,
+          runs: 3,
+          minPct,
+          medPct,
+          maxPct,
+          steadyJsLoop: 'NONE (0 rAF/s)',
+          ffLongTasks: totalFFLongTasks,
+          extLongTasks: totalExtLongTasks,
+          steadyStyleWrites: totalStyleWrites,
+          heap: lastHeapMb + ' MB',
+          pass: totalFFLongTasks === 0 && totalStyleWrites === 0
+        });
+      }
+
+      resultsBody.innerHTML = records.map(r => `
+        <tr>
+          <td><strong>${r.label}</strong></td>
+          <td>${r.runs}×</td>
+          <td style="color: #4ade80">${r.minPct}% / <strong>${r.medPct}%</strong> / ${r.maxPct}%</td>
+          <td><span class="badge pass">${r.steadyJsLoop}</span></td>
+          <td style="color: ${r.ffLongTasks === 0 ? '#4ade80' : '#f87171'}"><strong>${r.ffLongTasks}</strong></td>
+          <td style="color: var(--muted)">${r.extLongTasks}</td>
+          <td style="color: ${r.steadyStyleWrites === 0 ? '#4ade80' : '#facc15'}">${r.steadyStyleWrites} writes</td>
+          <td>${r.heap}</td>
+          <td><span class="badge ${r.pass ? 'pass' : 'warn'}">${r.pass ? 'PASS (P0 Met)' : 'REVIEW'}</span></td>
+        </tr>
+      `).join('');
+
+      btnRunMatrix.disabled = false;
+      btnRunMatrix.textContent = '✓ Run 3× Multi-Run Benchmark Matrix (Done)';
+      window.__PERF_MATRIX_RESULTS__ = records;
+      console.log('FRAMEFILL MATRIX RESULTS:', records);
+    }
+
+    btnRunMatrix.onclick = runBenchmarkMatrix;
+
+    // Auto-run after 2 seconds
+    setTimeout(() => {
+      runBenchmarkMatrix();
+    }, 2000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FRAMEFILL — Interactive Test & QA Laboratory</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0d0e12;
+      --card: #181920;
+      --border: #2b2d3a;
+      --text: #f0f2f5;
+      --text-muted: #8e92a4;
+      --accent: #0071e3;
+      --success: #30d158;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      min-height: 100vh;
+    }
+
+    .header-bar {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+
+    .title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* 16:10 Laptop Display Frame */
+    .laptop-frame {
+      width: 100%;
+      max-width: 960px;
+      aspect-ratio: 16 / 10;
+      background: #000000;
+      border: 3px solid #2e303d;
+      border-radius: 14px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .screen-label {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #9ba1b0;
+      z-index: 15;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      pointer-events: none;
+    }
+
+    /* Video player container inside 16:10 frame */
+    .player-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+    }
+
+    /* Subtitle Overlay */
+    .subtitle-layer {
+      position: absolute;
+      bottom: 60px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      pointer-events: none;
+      z-index: 2147483640;
+    }
+
+    .subtitle-text {
+      display: inline-block;
+      background: rgba(0, 0, 0, 0.75);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 4px;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    }
+
+    /* Controls Overlay */
+    .player-controls {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(transparent, rgba(0,0,0,0.85));
+      padding: 16px 18px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .seekbar {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 2px;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .seekbar-progress {
+      width: 38%;
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .ctrl-btns {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .btn-ctrl {
+      background: none;
+      border: none;
+      color: #fff;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    /* Control Panel */
+    .test-controls {
+      width: 100%;
+      max-width: 960px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-heading {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .button-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .action-btn {
+      background: #252733;
+      color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .action-btn:hover {
+      background: #313444;
+    }
+
+    .action-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      background: #101117;
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      border-radius: 8px;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-name {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .stat-val {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--success);
+    }
+  </style>
+</head>
+<body>
+  <header class="header-bar">
+    <div>
+      <h1 class="title">FRAMEFILL QA Lab</h1>
+      <span class="subtitle">Real-time non-cropping scaling verification for 16:10 laptop screens</span>
+    </div>
+    <div style="font-size: 12px; color: var(--text-muted);">
+      Target: ASUS Vivobook S 14 (16:10 display)
+    </div>
+  </header>
+
+  <!-- 16:10 Target Laptop Viewport -->
+  <div class="laptop-frame" id="displayFrame">
+    <div class="screen-label">Display Viewport: 16:10 (1920×1200 ratio)</div>
+
+    <div class="player-container html5-video-player" id="playerWrap">
+      <!-- HTML5 Canvas Animated Video Generation -->
+      <canvas id="videoCanvas" width="1920" height="1080" style="display:none;"></canvas>
+      <video id="testVideo" autoplay loop muted playsinline></video>
+
+      <!-- Subtitle Layer -->
+      <div class="subtitle-layer ytp-caption-window-container" id="captionLayer">
+        <span class="subtitle-text">[Subtitles Protected] "Fill the frame. Keep the content."</span>
+      </div>
+
+      <!-- Controls Layer -->
+      <div class="player-controls ytp-chrome-bottom">
+        <div class="seekbar"><div class="seekbar-progress"></div></div>
+        <div class="control-row">
+          <div class="ctrl-btns">
+            <button class="btn-ctrl" id="btnPlayPause">⏸ Pause</button>
+            <span>01:14 / 04:20</span>
+          </div>
+          <div>
+            <button class="btn-ctrl" id="btnFullscreen">⛶ Fullscreen</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual Mode & Ratio Controller -->
+  <section class="test-controls">
+    <div class="panel-heading">Simulation Aspect Ratio Input</div>
+    <div class="button-group">
+      <button class="action-btn active" data-ratio="16/9" data-w="1920" data-h="1080">16:9 Standard (1920×1080)</button>
+      <button class="action-btn" data-ratio="16/10" data-w="1920" data-h="1200">16:10 Native (1920×1200)</button>
+      <button class="action-btn" data-ratio="4/3" data-w="1440" data-h="1080">4:3 Classic (1440×1080)</button>
+      <button class="action-btn" data-ratio="21/9" data-w="2560" data-h="1080">21:9 Ultra-wide (2560×1080)</button>
+      <button class="action-btn" data-ratio="9/16" data-w="1080" data-h="1920">9:16 Shorts/Reels (1080×1920)</button>
+    </div>
+
+    <div class="panel-heading">FrameFill Scaling Mode</div>
+    <div class="button-group">
+      <button class="action-btn active" id="btnSmartFill">Smart Fill (Default)</button>
+      <button class="action-btn" id="btnOriginal">Original</button>
+      <button class="action-btn" id="btnStretch">Stretch</button>
+      <button class="action-btn" id="btnCrop">Crop</button>
+      <button class="action-btn" id="btnAuto">Auto</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-item">
+        <span class="stat-name">Source Ratio</span>
+        <span class="stat-val" id="statSource">16:9</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-name">Target Viewport</span>
+        <span class="stat-val" id="statTarget">16:10</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-name">Vertical Scaling</span>
+        <span class="stat-val" id="statScaleY">1.1111× (+11.1%)</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-name">Source Pixels Cropped</span>
+        <span class="stat-val" id="statCrop">0% (Zero Crop)</span>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // Create animated live video feed into <video> element using canvas stream
+    const canvas = document.getElementById('videoCanvas');
+    const ctx = canvas.getContext('2d');
+    const video = document.getElementById('testVideo');
+    let currentW = 1920;
+    let currentH = 1080;
+
+    function renderFrame(time) {
+      ctx.fillStyle = '#111726';
+      ctx.fillRect(0, 0, currentW, currentH);
+
+      // Draw grid
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.lineWidth = 2;
+      for (let x = 0; x < currentW; x += 120) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, currentH);
+        ctx.stroke();
+      }
+      for (let y = 0; y < currentH; y += 120) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(currentW, y);
+        ctx.stroke();
+      }
+
+      // Draw border indicator to prove zero cropping
+      ctx.strokeStyle = '#0071e3';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(7, 7, currentW - 14, currentH - 14);
+
+      // Moving circle
+      const cx = currentW / 2 + Math.sin(time / 800) * (currentW * 0.3);
+      const cy = currentH / 2 + Math.cos(time / 800) * (currentH * 0.25);
+      ctx.fillStyle = '#ff3b30';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 60, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Video label text
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 44px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${currentW} × ${currentH} (${(currentW/currentH).toFixed(2)}:1)`, currentW / 2, currentH / 2);
+
+      // Edge tags
+      ctx.font = '24px sans-serif';
+      ctx.fillText('TOP EDGE', currentW / 2, 45);
+      ctx.fillText('BOTTOM EDGE', currentW / 2, currentH - 30);
+      ctx.textAlign = 'left';
+      ctx.fillText('LEFT EDGE', 25, currentH / 2);
+      ctx.textAlign = 'right';
+      ctx.fillText('RIGHT EDGE', currentW - 25, currentH / 2);
+
+      requestAnimationFrame(renderFrame);
+    }
+    requestAnimationFrame(renderFrame);
+
+    const stream = canvas.captureStream(30);
+    video.srcObject = stream;
+    video.play().catch(() => {});
+
+    // Aspect Ratio simulation buttons
+    document.querySelectorAll('[data-ratio]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-ratio]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentW = parseInt(btn.dataset.w);
+        currentH = parseInt(btn.dataset.h);
+        canvas.width = currentW;
+        canvas.height = currentH;
+        updateStats();
+      });
+    });
+
+    let activeMode = 'smart-fill';
+
+    function setMode(mode) {
+      activeMode = mode;
+      ['btnSmartFill', 'btnOriginal', 'btnStretch', 'btnCrop', 'btnAuto'].forEach(id => {
+        document.getElementById(id).classList.remove('active');
+      });
+
+      if (mode === 'smart-fill') document.getElementById('btnSmartFill').classList.add('active');
+      if (mode === 'original') document.getElementById('btnOriginal').classList.add('active');
+      if (mode === 'stretch') document.getElementById('btnStretch').classList.add('active');
+      if (mode === 'crop') document.getElementById('btnCrop').classList.add('active');
+      if (mode === 'auto') document.getElementById('btnAuto').classList.add('active');
+
+      applyDirectTransform();
+      updateStats();
+    }
+
+    document.getElementById('btnSmartFill').onclick = () => setMode('smart-fill');
+    document.getElementById('btnOriginal').onclick = () => setMode('original');
+    document.getElementById('btnStretch').onclick = () => setMode('stretch');
+    document.getElementById('btnCrop').onclick = () => setMode('crop');
+    document.getElementById('btnAuto').onclick = () => setMode('auto');
+
+    function applyDirectTransform() {
+      const sourceRatio = currentW / currentH;
+      const targetRatio = 16 / 10;
+
+      if (activeMode === 'original' || (activeMode === 'auto' && Math.abs(sourceRatio - targetRatio) < 0.015)) {
+        video.style.transform = 'none';
+        video.style.objectFit = 'contain';
+      } else if (activeMode === 'smart-fill' || activeMode === 'auto') {
+        const scaleY = (sourceRatio / targetRatio).toFixed(5);
+        video.style.transform = `scale(1, ${scaleY})`;
+        video.style.objectFit = 'contain';
+      } else if (activeMode === 'stretch') {
+        const scaleY = (sourceRatio / targetRatio).toFixed(5);
+        video.style.transform = `scale(1, ${scaleY})`;
+        video.style.objectFit = 'contain';
+      } else if (activeMode === 'crop') {
+        video.style.transform = 'none';
+        video.style.objectFit = 'cover';
+      }
+    }
+
+    function updateStats() {
+      const sourceRatio = (currentW / currentH).toFixed(2);
+      document.getElementById('statSource').textContent = `${sourceRatio}:1 (${currentW}×${currentH})`;
+
+      if (activeMode === 'smart-fill') {
+        const scaleY = (currentW / currentH) / (16 / 10);
+        document.getElementById('statScaleY').textContent = `${scaleY.toFixed(4)}× (+${((scaleY - 1) * 100).toFixed(1)}%)`;
+        document.getElementById('statCrop').textContent = '0% (Zero Crop)';
+        document.getElementById('statCrop').style.color = '#30d158';
+      } else if (activeMode === 'crop') {
+        document.getElementById('statScaleY').textContent = '1.0000× (Uniform zoom)';
+        document.getElementById('statCrop').textContent = '10% Edge Loss (Cropped)';
+        document.getElementById('statCrop').style.color = '#ff9500';
+      } else {
+        document.getElementById('statScaleY').textContent = '1.0000× (No transform)';
+        document.getElementById('statCrop').textContent = '0% (Zero Crop)';
+        document.getElementById('statCrop').style.color = '#30d158';
+      }
+    }
+
+    document.getElementById('btnPlayPause').onclick = () => {
+      if (video.paused) {
+        video.play();
+        document.getElementById('btnPlayPause').textContent = '⏸ Pause';
+      } else {
+        video.pause();
+        document.getElementById('btnPlayPause').textContent = '▶ Play';
+      }
+    };
+
+    document.getElementById('btnFullscreen').onclick = () => {
+      const wrap = document.getElementById('playerWrap');
+      if (!document.fullscreenElement) {
+        wrap.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    };
+  </script>
+</body>
+</html>
