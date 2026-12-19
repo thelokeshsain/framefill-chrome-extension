@@ -4,6 +4,7 @@ import { ExtensionMessage, FrameFillGlobalSettings, FrameFillMode, FrameFillSite
 import { FloatingIndicator } from './floating-indicator';
 import { FullscreenManager } from './fullscreen-manager';
 import { KeyboardManager } from './keyboard-manager';
+import { PlayerControl } from './player-control';
 import { PlayerDetector } from './player-detector';
 import { SubtitleManager } from './subtitle-manager';
 import { TransformEngine } from './transform-engine';
@@ -17,6 +18,7 @@ class FrameFillContentController {
   private transformEngine: TransformEngine;
   private fullscreenManager: FullscreenManager;
   private floatingIndicator: FloatingIndicator;
+  private playerControl: PlayerControl;
   private videoDetector: VideoDetector;
   private keyboardManager: KeyboardManager;
 
@@ -32,6 +34,10 @@ class FrameFillContentController {
     this.transformEngine = new TransformEngine(this.registry, this.subtitleManager);
     this.fullscreenManager = new FullscreenManager();
     this.floatingIndicator = new FloatingIndicator();
+    this.playerControl = new PlayerControl({
+      onSelectMode: (mode) => void this.setMode(mode),
+      onToggleEnabled: () => void this.toggleEnabled()
+    });
 
     this.videoDetector = new VideoDetector({
       onVideoDiscovered: this.handleVideoDiscovered.bind(this),
@@ -61,6 +67,7 @@ class FrameFillContentController {
     this.setupStorageListener();
     this.setupMessageListener();
     this.setupFullscreenListener();
+    this.setupPlayerControl();
 
     // Apply to any already detected video
     const active = this.registry.getActiveVideo();
@@ -86,6 +93,7 @@ class FrameFillContentController {
         const incoming = Object.hasOwn(siteSettings, this.hostname) ? siteSettings[this.hostname] : null;
         if (incoming && typeof incoming.enabled === 'boolean' && isValidMode(incoming.mode)) {
           this.siteConfig = incoming;
+          this.playerControl.setState(incoming.mode, incoming.enabled);
           const active = this.registry.getActiveVideo();
           if (active) {
             this.applyToVideo(active, false);
@@ -158,6 +166,17 @@ class FrameFillContentController {
       default:
         return null;
     }
+  }
+
+  private onPointerMove = (e: PointerEvent): void => {
+    if (!e.isTrusted || !this.globalSettings.showPlayerControl) return;
+    const v = this.registry.getActiveVideo();
+    this.playerControl.pointerMoved(v && this.isEligible(v) ? v : null, e.clientX, e.clientY);
+  };
+
+  private setupPlayerControl(): void {
+    this.playerControl.setState(this.siteConfig.mode, this.siteConfig.enabled);
+    document.addEventListener('pointermove', this.onPointerMove, { passive: true, capture: true });
   }
 
   private setupFullscreenListener(): void {
@@ -244,6 +263,7 @@ class FrameFillContentController {
   public async setMode(mode: FrameFillMode): Promise<void> {
     this.siteConfig.mode = mode;
     this.siteConfig.enabled = true;
+    this.playerControl.setState(mode, true);
     await saveSiteConfig(this.hostname, this.siteConfig);
 
     const active = this.registry.getActiveVideo();
@@ -254,6 +274,7 @@ class FrameFillContentController {
 
   public async setEnabled(enabled: boolean): Promise<void> {
     this.siteConfig.enabled = enabled;
+    this.playerControl.setState(this.siteConfig.mode, enabled);
     await saveSiteConfig(this.hostname, this.siteConfig);
 
     const active = this.registry.getActiveVideo();
@@ -343,6 +364,8 @@ class FrameFillContentController {
     this.videoDetector.destroy();
     this.fullscreenManager.destroy();
     this.keyboardManager.destroy();
+    document.removeEventListener('pointermove', this.onPointerMove, true);
+    this.playerControl.destroy();
     this.floatingIndicator.destroy();
     this.registry.cleanup();
   }

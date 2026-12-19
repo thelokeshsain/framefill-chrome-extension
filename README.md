@@ -18,6 +18,9 @@ If it saves you from black bars, a star helps other people find it.
 
 *Real capture of the built extension in Edge at 1600x1000 (16:10) on a 16:9 clip. Smart Fill maps the whole frame onto the screen, so there is a slight vertical stretch instead of cropping.*
 
+## In-player control
+Move the mouse over any video (also in fullscreen) and a small **FrameFill** pill appears in the top-right corner. Click it to switch modes or turn FrameFill off for that site, without opening the extension. It hides after a moment, never steals clicks/keys from the site's own player, and can be disabled in Options.
+
 ## Quick install
 1. Download `framefill-vX.Y.Z.zip` from the [latest release](https://github.com/thelokeshsain/framefill-chrome-extension/releases/latest) and unzip it.
 2. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, choose the folder.

@@ -13,6 +13,7 @@ export const DEFAULT_GLOBAL_SETTINGS: FrameFillGlobalSettings = {
   enabled: true,
   defaultMode: 'smart-fill',
   showFloatingIndicator: true,
+  showPlayerControl: true,
   autoEnableNewSites: true,
   developerMode: false,
   indicatorAutoDismissMs: 3000

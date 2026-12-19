@@ -51,6 +51,17 @@
 
         <div class="setting-item">
           <div class="setting-meta">
+            <label for="playerControlToggle" class="setting-title">In-player Control</label>
+            <p class="setting-desc">Show a small FrameFill button inside video players (on mouse move, also in fullscreen) to switch modes without opening the extension.</p>
+          </div>
+          <label class="switch" for="playerControlToggle">
+            <input type="checkbox" id="playerControlToggle" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-meta">
             <label for="autoEnableToggle" class="setting-title">Auto-enable on New Sites</label>
             <p class="setting-desc">Automatically engage FrameFill when videos are detected on websites without saved rules.</p>
           </div>

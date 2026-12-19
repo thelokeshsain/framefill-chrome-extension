@@ -87,6 +87,7 @@ export interface FrameFillGlobalSettings {
   enabled: boolean;
   defaultMode: FrameFillMode;
   showFloatingIndicator: boolean;
+  showPlayerControl: boolean;
   autoEnableNewSites: boolean;
   developerMode: boolean;
   indicatorAutoDismissMs: number;

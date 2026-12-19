@@ -35,6 +35,7 @@ function sanitizeGlobal(raw: unknown): FrameFillGlobalSettings {
     enabled: bool(r.enabled, d.enabled),
     defaultMode: isValidMode(r.defaultMode) ? r.defaultMode : d.defaultMode,
     showFloatingIndicator: bool(r.showFloatingIndicator, d.showFloatingIndicator),
+    showPlayerControl: bool(r.showPlayerControl, d.showPlayerControl),
     autoEnableNewSites: bool(r.autoEnableNewSites, d.autoEnableNewSites),
     developerMode: bool(r.developerMode, d.developerMode),
     indicatorAutoDismissMs: ms

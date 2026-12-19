@@ -4,6 +4,7 @@ import { FrameFillMode, SiteSettingsMap } from '../shared/types';
 document.addEventListener('DOMContentLoaded', async () => {
   const defaultModeSelect = document.getElementById('defaultModeSelect') as HTMLSelectElement | null;
   const floatingIndicatorToggle = document.getElementById('floatingIndicatorToggle') as HTMLInputElement | null;
+  const playerControlToggle = document.getElementById('playerControlToggle') as HTMLInputElement | null;
   const autoEnableToggle = document.getElementById('autoEnableToggle') as HTMLInputElement | null;
   const sitesList = document.getElementById('sitesList');
   const btnClearAllSites = document.getElementById('btnClearAllSites');
@@ -17,6 +18,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (floatingIndicatorToggle) {
     floatingIndicatorToggle.checked = globalSettings.showFloatingIndicator;
   }
+  if (playerControlToggle) {
+    playerControlToggle.checked = globalSettings.showPlayerControl;
+  }
   if (autoEnableToggle) {
     autoEnableToggle.checked = globalSettings.autoEnableNewSites;
   }
@@ -28,6 +32,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   floatingIndicatorToggle?.addEventListener('change', async () => {
     await saveGlobalSettings({ showFloatingIndicator: floatingIndicatorToggle.checked });
+  });
+
+  playerControlToggle?.addEventListener('change', async () => {
+    await saveGlobalSettings({ showPlayerControl: playerControlToggle.checked });
   });
 
   autoEnableToggle?.addEventListener('change', async () => {
