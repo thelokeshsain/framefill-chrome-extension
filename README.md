@@ -14,6 +14,10 @@
 
 If it saves you from black bars, a star helps other people find it.
 
+![FrameFill before and after on a 16:10 screen: black bars at the top and bottom disappear](docs/assets/before-after.gif)
+
+*Real capture of the built extension in Edge at 1600x1000 (16:10) on a 16:9 clip. Smart Fill maps the whole frame onto the screen, so there is a slight vertical stretch instead of cropping.*
+
 ## Quick install
 1. Download `framefill-vX.Y.Z.zip` from the [latest release](https://github.com/thelokeshsain/framefill-chrome-extension/releases/latest) and unzip it.
 2. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, choose the folder.
