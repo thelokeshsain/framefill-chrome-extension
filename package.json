@@ -1,6 +1,6 @@
 {
   "name": "framefill",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Fill the frame. Keep the content. Intelligent non-cropping video scaling for 16:10 screens.",
   "private": true,
   "type": "module",
