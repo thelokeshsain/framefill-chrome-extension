@@ -178,7 +178,7 @@ export class TransformEngine {
 
     // 3. Establish Video Render Box (Intermediary wrapper between container and video)
     const wrapper = (video.parentElement && video.parentElement !== entry.container) ? video.parentElement : null;
-    if (wrapper) {
+    if (wrapper && this.wrapperNeedsFix(wrapper, entry.container)) {
       setStyleDeduplicated(wrapper, 'position', 'absolute');
       setStyleDeduplicated(wrapper, 'top', '0px');
       setStyleDeduplicated(wrapper, 'left', '0px');
@@ -275,6 +275,16 @@ export class TransformEngine {
     if (!important(video, ['position', 'top', 'left', 'width', 'height', 'object-fit'])) return false;
     const wrapper = video.parentElement && video.parentElement === entry.wrapper ? entry.wrapper : null;
     return !wrapper || important(wrapper, ['position', 'top', 'left', 'width', 'height']);
+  }
+
+  /** A wrapper that already fills its container is the site's own layout: leave it alone */
+  private wrapperNeedsFix(wrapper: HTMLElement, container: HTMLElement): boolean {
+    if (wrapper.style.getPropertyPriority('position') === 'important') return true; // already ours
+    const w = wrapper.getBoundingClientRect();
+    const c = container.getBoundingClientRect();
+    if (!w.width && !w.height && !c.width && !c.height) return true; // not laid out (tests)
+    return Math.abs(w.width - c.width) > 1 || Math.abs(w.height - c.height) > 1 ||
+      Math.abs(w.left - c.left) > 1 || Math.abs(w.top - c.top) > 1;
   }
 
   private correctFullscreenGeometry(box: HTMLElement, targetW: number, targetH: number): void {

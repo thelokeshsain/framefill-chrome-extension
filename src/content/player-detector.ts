@@ -169,7 +169,7 @@ export const GenericHtml5Adapter: PlayerAdapter = {
       }
     }
 
-    // 2. Look for semantic media or player wrappers (find outermost player container)
+    // 2. Look for the nearest semantic media / player wrapper
     let current: HTMLElement | null = video.parentElement;
     let candidate: HTMLElement | null = null;
 
@@ -187,6 +187,7 @@ export const GenericHtml5Adapter: PlayerAdapter = {
         id.includes('player')
       ) {
         candidate = current;
+        break; // nearest match: outer layout bands (e.g. .player-band) must never be restyled
       }
 
       current = current.parentElement;

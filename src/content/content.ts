@@ -180,9 +180,20 @@ class FrameFillContentController {
       this.videoDetector.observeContainer(entry.container);
     }
 
-    if (this.siteConfig.enabled) {
+    if (this.siteConfig.enabled && this.isEligible(video)) {
       this.applyToVideo(video, false);
     }
+  }
+
+  /** Skip hover-previews, thumbnails, hidden or not-yet-sized videos: restyling them hides them */
+  private isEligible(video: HTMLVideoElement): boolean {
+    if (document.fullscreenElement && document.fullscreenElement.contains(video)) return true;
+    const r = video.getBoundingClientRect();
+    if (r.width < 200 || r.height < 112) return false;
+    const cs = window.getComputedStyle(video);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05) return false;
+    if (video.muted && video.loop && !video.controls && video.autoplay) return false; // decorative loops
+    return true;
   }
 
   private handleVideoRemoved(video: HTMLVideoElement): void {
@@ -191,7 +202,7 @@ class FrameFillContentController {
   }
 
   private handleDimensionsChanged(video: HTMLVideoElement): void {
-    if (!this.siteConfig.enabled) return;
+    if (!this.siteConfig.enabled || !this.isEligible(video)) return;
     this.transformEngine.update(video);
   }
 
@@ -205,6 +216,10 @@ class FrameFillContentController {
   }
 
   private applyToVideo(video: HTMLVideoElement, userActionTriggered = false): void {
+    if (!userActionTriggered && !this.isEligible(video)) {
+      this.transformEngine.disable(video); // undo anything applied before it became a preview
+      return;
+    }
     if (!this.siteConfig.enabled) {
       this.transformEngine.disable(video);
       return;

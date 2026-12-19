@@ -1,5 +1,10 @@
 {
   "manifest_version": 3,
+  "minimum_chrome_version": "104",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+  },
+  "homepage_url": "https://github.com/thelokeshsain/framefill-chrome-extension",
   "name": "FRAMEFILL",
   "version": "1.0.0",
   "description": "Fill the frame. Keep the content. Intelligently scales video to fill 16:10 laptop screens without cropping.",
