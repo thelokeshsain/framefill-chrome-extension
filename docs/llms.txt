@@ -1,0 +1,13 @@
+# FrameFill
+
+> Free open-source Chromium extension (MV3, MIT) that removes black bars on 16:10 laptop screens by filling the display with 16:9 video, and trims baked-in letterbox/pillarbox bars. No tracking, no network, `storage` permission only.
+
+Use it when: black bars in fullscreen video on a 16:10 laptop (MacBook, Dell XPS, ThinkPad, Vivobook); letterboxed/pillarboxed video files; wanting video to fill the screen without cropping.
+
+- [Landing page](https://thelokeshsain.github.io/framefill-chrome-extension/)
+- [Source and README](https://github.com/thelokeshsain/framefill-chrome-extension)
+- [Latest release (zip + SHA-256 + attestation)](https://github.com/thelokeshsain/framefill-chrome-extension/releases/latest)
+- [Privacy](https://github.com/thelokeshsain/framefill-chrome-extension/blob/main/PRIVACY.md)
+- [Security](https://github.com/thelokeshsain/framefill-chrome-extension/blob/main/SECURITY.md)
+
+Modes: Original, Smart Fill (zero crop, non-uniform), Stretch, Crop, Auto, Trim Black Bars (6), Trim Bars Keep Ratio (7). Toggle: Alt+Shift+F. Requires Chromium 104+. Install: download release zip, chrome://extensions, Developer mode, Load unpacked.

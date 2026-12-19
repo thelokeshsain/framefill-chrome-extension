@@ -1,8 +1,48 @@
-# FRAMEFILL
+# FrameFill: remove black bars on 16:10 laptop screens
 
-> **"Fill the frame. Keep the content."**
+> **Fill the frame. Keep the content.**
 
-FRAMEFILL is an intelligent, high-performance Manifest V3 Chrome Extension designed specifically for 16:10 laptop screens (such as the ASUS Vivobook S 14, Dell XPS, MacBook, Lenovo ThinkPad, and modern productivity laptops). It eliminates black letterbox bars on 16:9 video content without cropping original content, without hiding subtitles, without degrading audio, and with zero noticeable CPU overhead.
+[![Latest release](https://img.shields.io/github/v/release/thelokeshsain/framefill-chrome-extension)](https://github.com/thelokeshsain/framefill-chrome-extension/releases/latest)
+[![CI](https://github.com/thelokeshsain/framefill-chrome-extension/actions/workflows/ci.yml/badge.svg)](https://github.com/thelokeshsain/framefill-chrome-extension/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+![Manifest V3](https://img.shields.io/badge/Manifest-V3-blue)
+![Permissions](https://img.shields.io/badge/permissions-storage%20only-brightgreen)
+
+**FrameFill is a free, open-source Chrome extension that removes the black bars (letterboxing) from fullscreen video on 16:10 laptop displays** such as MacBook Air/Pro, Dell XPS, Lenovo ThinkPad and ASUS Vivobook. It fills the screen with 16:9 video without cropping, and can trim black bars that are baked into the video file. Works in Chrome, Edge, Brave and other Chromium browsers (104+). No tracking, no network requests.
+
+**[Website](https://thelokeshsain.github.io/framefill-chrome-extension/)** · **[Download latest release](https://github.com/thelokeshsain/framefill-chrome-extension/releases/latest)** · [Privacy](PRIVACY.md) · [Security](SECURITY.md)
+
+If it saves you from black bars, a star helps other people find it.
+
+## Quick install
+1. Download `framefill-vX.Y.Z.zip` from the [latest release](https://github.com/thelokeshsain/framefill-chrome-extension/releases/latest) and unzip it.
+2. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, choose the folder.
+3. Open any video and press `Alt+Shift+F` to toggle, or `1`-`7` in fullscreen to switch modes.
+
+## FAQ
+**How do I remove the black bars at the top and bottom of videos on a 16:10 laptop?**  
+Install FrameFill, open a video and use Smart Fill. It maps the full 16:9 frame onto the whole 16:10 screen so the bars disappear. It is a non-uniform scale, so there is a slight vertical stretch (about 11%) instead of cropping the sides.
+
+**Does FrameFill crop my video?**  
+Smart Fill and Stretch never crop the picture. The Crop mode does, if you prefer an undistorted cinematic fill.
+
+**Why does fullscreen video have black bars on my MacBook, Dell XPS, ThinkPad or Vivobook?**  
+These laptops use 16:10 (or 3:2) screens, while most video is 16:9. Players fit the video with object-fit: contain, which leaves bars. FrameFill changes how the video is fitted.
+
+**How do I remove black bars that are part of the video file (baked-in letterbox)?**  
+Use the Trim Black Bars mode (shortcut 6) or Trim Bars, Keep Ratio (shortcut 7). FrameFill detects the bars in the decoded frame and trims them with CSS object-view-box.
+
+**Is FrameFill safe and private?**  
+It requests only the storage permission, makes no network requests, has no analytics or remote code, and is open source under the MIT license. Releases ship with a SHA-256 checksum and a GitHub build attestation.
+
+**Which browsers are supported?**  
+Chrome, Edge, Brave and other Chromium browsers version 104 or newer.
+
+**How do I install it?**  
+Download the zip from the latest GitHub release, unzip it, open chrome://extensions, enable Developer mode and click Load unpacked.
+
+**What are the keyboard shortcuts?**  
+Alt+Shift+F toggles FrameFill. In fullscreen or on a player press 1 to 7 to switch modes: Original, Smart Fill, Stretch, Crop, Auto, Trim Black Bars, Trim Bars Keep Ratio.
 
 ---
 
