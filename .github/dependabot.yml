@@ -1,9 +1,21 @@
+# ==============================================================================
+# Dependabot Configuration (.github/dependabot.yml)
+# Only includes ecosystems verified present in this repository.
+# ==============================================================================
+
 version: 2
 updates:
-  - package-ecosystem: npm
-    directory: /
-    schedule: { interval: weekly }
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
     open-pull-requests-limit: 5
-  - package-ecosystem: github-actions
-    directory: /
-    schedule: { interval: weekly }
